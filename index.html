@@ -91,7 +91,7 @@ main h2,main h3{@apply !text-sm}
  <div class="flex justify-between"><h3 class="font-black">إضافة معاملة جديدة</h3><button type="button" data-close>✕</button></div>
  <select id="type" class="field"><option value="expense">مصروف 💸</option><option value="income">قبض / دخل 💰</option><option value="savings">إيداع ادخار 🏦</option><option value="withdraw_savings">سحب من الادخار 🔄</option></select>
  <input type="number" id="amount" required min="1" step="any" placeholder="المبلغ (ج.م)" class="field">
- <select id="category" class="field"></select><input type="date" id="date" required class="field">
+ <select id="category" class="field"></select><div class="flex gap-2"><input id="newCat" maxlength="30" placeholder="بند جديد" class="field"><button type="button" id="addCat" class="seg !px-3 shrink-0">+ ضيف بند</button></div><input type="date" id="date" required class="field">
  <input id="note" placeholder="ملاحظة (اختياري)" class="field"><button class="btn">حفظ في السجل</button>
 </form></div>
 <div id="settings" class="ov hidden"><div class="box">
@@ -105,7 +105,7 @@ main h2,main h3{@apply !text-sm}
 <script>
 const $=id=>document.getElementById(id);
 const icons={'قهوة ومشروبات':'☕','طعام وشراب':'🍔','مواصلات':'🚌','فواتير':'🧾','التزامات وأقساط':'📅','تسوق':'🛍️','صحة':'💊','خروجات':'🎉','الراتب':'💼','شغل إضافي':'🛠️','مبيعات':'🏷️','تحويش نقدي':'🐷','شهادات':'📜','ذهب / استثمار':'🪙','جمعية':'🤝'};
-const cats={expense:['قهوة ومشروبات','طعام وشراب','مواصلات','فواتير','التزامات وأقساط','تسوق','صحة','خروجات','أخرى'],income:['الراتب','شغل إضافي','مبيعات','دخل آخر'],savings:['تحويش نقدي','شهادات','ذهب / استثمار','جمعية'],withdraw_savings:['سحب لطوارئ','سحب لشراء غرض','فك جمعية / شهادة']};
+const cats={expense:['قهوة ومشروبات','طعام وشراب','مواصلات','فواتير','التزامات وأقساط','تسوق','البيت','صحة','خروجات','أخرى'],income:['الراتب','شغل إضافي','مبيعات','دخل آخر'],savings:['تحويش نقدي','شهادات','ذهب / استثمار','جمعية'],withdraw_savings:['سحب لطوارئ','سحب لشراء غرض','فك جمعية / شهادة']};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{toast('تعذر الحفظ على هذا الجهاز')}};
 let tx=load('edikhar_data',[]),budgets=load('edikhar_budgets',{}),pin=String(load('edikhar_pin','')),chart,trend,onAsk;
@@ -118,7 +118,10 @@ const hide=el=>el.classList.replace('flex','hidden');
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>hide(b.closest('.ov')));
 function ask(text,input,fn){$('askText').textContent=text;$('askInput').hidden=input===null;$('askInput').value=input??'';onAsk=fn;show('ask')}
 $('askForm').onsubmit=e=>{e.preventDefault();hide($('ask'));onAsk($('askInput').value)};
-const fillCats=()=>$('category').innerHTML=cats[$('type').value].map(c=>`<option>${c}</option>`).join('');
+const fillCats=()=>$('category').innerHTML=cats[$('type').value].map(c=>`<option>${esc(c)}</option>`).join('');
+function mergeCats(extra){for(const k in cats)for(const c of extra?.[k]||[])if(!cats[k].includes(c))cats[k].push(c)}
+mergeCats(load('edikhar_cats',{}));
+$('addCat').onclick=()=>{const k=$('type').value,c=$('newCat').value.trim();if(!c)return toast('اكتب اسم البند');if(!cats[k].includes(c)){const extra=load('edikhar_cats',{});(extra[k]??=[]).push(c);store('edikhar_cats',extra);mergeCats(extra)}fillCats();$('category').value=c;$('newCat').value='';toast('تمت إضافة البند')};
 $('type').onchange=fillCats;
 let editId=null;
 const openEntry=()=>{editId=null;$('form').querySelector('h3').textContent='إضافة معاملة جديدة';$('amount').value=$('note').value='';fillCats();$('date').value=today();show('entry')};
@@ -186,11 +189,11 @@ async function download(filename,data,mime){
 $('csvBtn').onclick=()=>{const m=$('month').value,rows=tx.filter(t=>t.date.startsWith(m));if(!rows.length)return toast('لا توجد بيانات للتصدير');
  const q=v=>{let s=String(v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
  download(`edikhar_${m}.csv`,'\uFEFFالتاريخ,النوع,البند,المبلغ,ملاحظة\n'+rows.map(t=>[t.date,t.type,t.category,t.amount,t.note].map(q).join()).join('\n'),'text/csv')};
-$('backupBtn').onclick=()=>download(`edikhar_backup_${today()}.json`,JSON.stringify({transactions:tx,monthlyBudgets:budgets,goal:load('edikhar_goal',null)}),'application/json');
+$('backupBtn').onclick=()=>download(`edikhar_backup_${today()}.json`,JSON.stringify({transactions:tx,monthlyBudgets:budgets,goal:load('edikhar_goal',null),categories:load('edikhar_cats',{})}),'application/json');
 $('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;
  try{const d=JSON.parse(await f.text());
   if(!d.transactions.every(t=>typeof t.date==='string'&&t.type in cats&&Number.isFinite(t.amount)))throw 0;
-  ask('سيتم استبدال البيانات الحالية. متابعة؟',null,()=>{tx=d.transactions;budgets=d.monthlyBudgets||{};if(d.goal&&d.goal.amount>0)store('edikhar_goal',d.goal);store('edikhar_budgets',budgets);hide($('settings'));save();toast('تم استرجاع البيانات')})
+  ask('سيتم استبدال البيانات الحالية. متابعة؟',null,()=>{tx=d.transactions;budgets=d.monthlyBudgets||{};if(d.goal&&d.goal.amount>0)store('edikhar_goal',d.goal);if(d.categories){store('edikhar_cats',d.categories);mergeCats(d.categories)}store('edikhar_budgets',budgets);hide($('settings'));save();toast('تم استرجاع البيانات')})
  }catch{toast('ملف غير صالح')}e.target.value=''};
 document.querySelectorAll('form .btn').forEach(b=>{b.type='button';b.onclick=()=>{const f=b.closest('form');if(f.reportValidity())f.onsubmit(new Event('submit'))}});
 const panels=[...document.querySelector('main').children],groups={home:[0,1,2,4,8,9],list:[7],reports:[3,5,6]};
