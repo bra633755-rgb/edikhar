@@ -76,7 +76,7 @@ main h2,main h3{@apply !text-sm}
  <section class="card"><h3 class="text-xs font-extrabold mb-2">توزيع مصاريف الشهر</h3><div class="h-48"><canvas id="chart"></canvas></div></section>
  <section class="card"><div class="flex justify-between items-center"><h3 class="text-xs font-extrabold">كشف حساب الشهر</h3><button id="csvBtn" class="seg !px-3">تصدير Excel 📥</button></div><input id="search" type="search" placeholder="ابحث في كل الشهور: قهوة، ملاحظة..." class="field my-3"><div id="list" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-80 overflow-y-auto"></div></section>
 <section class="card"><h3 class="text-xs font-extrabold mb-2">ملخص الشهر</h3><ul id="smart" class="space-y-2 text-sm list-disc pr-4"></ul></section>
-<section class="card space-y-2"><h3 class="text-xs font-extrabold">هدف الادخار</h3><p id="goalText" class="text-sm"></p><div class="bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden"><div id="goalBar" class="h-full bg-amber-400"></div></div><div class="grid grid-cols-2 gap-2"><input id="goalName" placeholder="اسم الهدف" class="field"><input id="goalAmount" type="number" min="1" placeholder="المبلغ" class="field"></div><button id="goalBtn" class="seg w-full">حفظ الهدف</button></section>
+<section class="card space-y-2"><h3 class="text-xs font-extrabold">هدف الادخار</h3><p id="goalText" class="text-sm"></p><div class="bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden"><div id="goalBar" class="h-full bg-amber-400"></div></div><div class="grid grid-cols-2 gap-2"><input id="goalName" placeholder="اسم الهدف" class="field"><input id="goalAmount" type="number" min="1" placeholder="المبلغ" class="field"></div><button id="goalBtn" class="seg w-full">حفظ الهدف</button><button id="goalDel" class="w-full text-xs font-bold text-rose-500 underline">حذف الهدف</button></section>
 </main>
 <button id="addBtn" aria-label="إضافة معاملة" class="fixed left-1/2 -translate-x-1/2 w-14 h-14 bg-emerald-500 text-white rounded-full ring-4 ring-slate-50 dark:ring-darkBg shadow-xl text-3xl z-40" style="bottom:calc(1.25rem + env(safe-area-inset-bottom,0px))">+</button>
 <nav id="tabs" class="fixed bottom-0 inset-x-0 z-30 grid grid-cols-5 bg-white dark:bg-darkCard border-t border-slate-200 dark:border-white/10" style="padding-bottom:env(safe-area-inset-bottom,0px)">
@@ -91,7 +91,7 @@ main h2,main h3{@apply !text-sm}
  <div class="flex justify-between"><h3 class="font-black">إضافة معاملة جديدة</h3><button type="button" data-close>✕</button></div>
  <select id="type" class="field"><option value="expense">مصروف 💸</option><option value="income">قبض / دخل 💰</option><option value="savings">إيداع ادخار 🏦</option><option value="withdraw_savings">سحب من الادخار 🔄</option></select>
  <input type="number" id="amount" required min="1" step="any" placeholder="المبلغ (ج.م)" class="field">
- <select id="category" class="field"></select><div class="flex gap-2"><input id="newCat" maxlength="30" placeholder="بند جديد" class="field"><button type="button" id="addCat" class="seg !px-3 shrink-0">+ ضيف بند</button></div><input type="date" id="date" required class="field">
+ <select id="category" class="field"></select><div class="flex gap-2"><input id="newCat" maxlength="30" placeholder="بند جديد" class="field"><button type="button" id="addCat" class="seg !px-3 shrink-0">+ ضيف بند</button></div><button type="button" id="delCat" class="text-xs font-bold text-rose-500 underline">حذف البند المختار</button><input type="date" id="date" required class="field">
  <input id="note" placeholder="ملاحظة (اختياري)" class="field"><button class="btn">حفظ في السجل</button>
 </form></div>
 <div id="settings" class="ov hidden"><div class="box">
@@ -121,7 +121,10 @@ $('askForm').onsubmit=e=>{e.preventDefault();hide($('ask'));onAsk($('askInput').
 const fillCats=()=>$('category').innerHTML=cats[$('type').value].map(c=>`<option>${esc(c)}</option>`).join('');
 function mergeCats(extra){for(const k in cats)for(const c of extra?.[k]||[])if(!cats[k].includes(c))cats[k].push(c)}
 mergeCats(load('edikhar_cats',{}));
-$('addCat').onclick=()=>{const k=$('type').value,c=$('newCat').value.trim();if(!c)return toast('اكتب اسم البند');if(!cats[k].includes(c)){const extra=load('edikhar_cats',{});(extra[k]??=[]).push(c);store('edikhar_cats',extra);mergeCats(extra)}fillCats();$('category').value=c;$('newCat').value='';toast('تمت إضافة البند')};
+function dropHidden(){const h=load('edikhar_hidden',{});for(const k in cats)cats[k]=cats[k].filter(c=>!h[k]?.includes(c))}
+dropHidden();
+$('delCat').onclick=()=>{const k=$('type').value,c=$('category').value;if(cats[k].length<2)return toast('لازم يفضل بند واحد على الأقل');ask(`حذف بند «${c}»؟ المعاملات القديمة هتفضل زي ما هي.`,null,()=>{const h=load('edikhar_hidden',{}),extra=load('edikhar_cats',{});(h[k]??=[]).push(c);extra[k]=(extra[k]||[]).filter(x=>x!==c);store('edikhar_hidden',h);store('edikhar_cats',extra);cats[k]=cats[k].filter(x=>x!==c);fillCats();toast('تم حذف البند')})};
+$('addCat').onclick=()=>{const k=$('type').value,c=$('newCat').value.trim();if(!c)return toast('اكتب اسم البند');if(!cats[k].includes(c)){const h=load('edikhar_hidden',{});h[k]=(h[k]||[]).filter(x=>x!==c);store('edikhar_hidden',h);const extra=load('edikhar_cats',{});(extra[k]??=[]).push(c);store('edikhar_cats',extra);mergeCats(extra)}fillCats();$('category').value=c;$('newCat').value='';toast('تمت إضافة البند')};
 $('type').onchange=fillCats;
 let editId=null;
 const openEntry=()=>{editId=null;$('form').querySelector('h3').textContent='إضافة معاملة جديدة';$('amount').value=$('note').value='';fillCats();$('date').value=today();show('entry')};
@@ -189,11 +192,11 @@ async function download(filename,data,mime){
 $('csvBtn').onclick=()=>{const m=$('month').value,rows=tx.filter(t=>t.date.startsWith(m));if(!rows.length)return toast('لا توجد بيانات للتصدير');
  const q=v=>{let s=String(v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
  download(`edikhar_${m}.csv`,'\uFEFFالتاريخ,النوع,البند,المبلغ,ملاحظة\n'+rows.map(t=>[t.date,t.type,t.category,t.amount,t.note].map(q).join()).join('\n'),'text/csv')};
-$('backupBtn').onclick=()=>download(`edikhar_backup_${today()}.json`,JSON.stringify({transactions:tx,monthlyBudgets:budgets,goal:load('edikhar_goal',null),categories:load('edikhar_cats',{})}),'application/json');
+$('backupBtn').onclick=()=>download(`edikhar_backup_${today()}.json`,JSON.stringify({transactions:tx,monthlyBudgets:budgets,goal:load('edikhar_goal',null),categories:load('edikhar_cats',{}),hidden:load('edikhar_hidden',{})}),'application/json');
 $('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;
  try{const d=JSON.parse(await f.text());
   if(!d.transactions.every(t=>typeof t.date==='string'&&t.type in cats&&Number.isFinite(t.amount)))throw 0;
-  ask('سيتم استبدال البيانات الحالية. متابعة؟',null,()=>{tx=d.transactions;budgets=d.monthlyBudgets||{};if(d.goal&&d.goal.amount>0)store('edikhar_goal',d.goal);if(d.categories){store('edikhar_cats',d.categories);mergeCats(d.categories)}store('edikhar_budgets',budgets);hide($('settings'));save();toast('تم استرجاع البيانات')})
+  ask('سيتم استبدال البيانات الحالية. متابعة؟',null,()=>{tx=d.transactions;budgets=d.monthlyBudgets||{};if(d.goal&&d.goal.amount>0)store('edikhar_goal',d.goal);if(d.categories){store('edikhar_cats',d.categories);mergeCats(d.categories)}if(d.hidden){store('edikhar_hidden',d.hidden);dropHidden()}store('edikhar_budgets',budgets);hide($('settings'));save();toast('تم استرجاع البيانات')})
  }catch{toast('ملف غير صالح')}e.target.value=''};
 document.querySelectorAll('form .btn').forEach(b=>{b.type='button';b.onclick=()=>{const f=b.closest('form');if(f.reportValidity())f.onsubmit(new Event('submit'))}});
 const panels=[...document.querySelector('main').children],groups={home:[0,1,2,4,8,9],list:[7],reports:[3,5,6]};
@@ -204,6 +207,7 @@ mask(load('edikhar_hide',false)===true);
 $('eyeBtn').onclick=()=>{const on=!document.body.classList.contains('masked');mask(on);store('edikhar_hide',on)};
 $('month').value=today().slice(0,7);
 if(pin)show('pinScreen');
+$('goalDel').onclick=()=>{if(!load('edikhar_goal',null))return toast('مفيش هدف محفوظ');ask('حذف هدف الادخار؟',null,()=>{store('edikhar_goal',null);render();toast('تم حذف الهدف')})};
 $('search').oninput=render;
 $('goalBtn').onclick=()=>{const name=$('goalName').value.trim(),amount=+$('goalAmount').value;if(!name||!(amount>0))return toast('اكتب اسم الهدف ومبلغه');store('edikhar_goal',{name,amount});$('goalName').value=$('goalAmount').value='';render();toast('تم حفظ الهدف')};
 render();
