@@ -52,14 +52,14 @@ main h2,main h3{@apply !text-sm}
  </div>
 </header>
 <main class="max-w-4xl mx-auto px-4 pt-4 space-y-4">
- <section class="bankcard rounded-2xl p-4 mx-2 text-white border border-amber-300/30 shadow-2xl">
-  <div class="flex justify-between items-center mb-2"><b class="text-amber-300">ادخار</b><span aria-hidden="true" class="w-8 h-5 rounded-md bg-gradient-to-br from-amber-200 to-amber-500"></span></div>
+ <section class="bankcard rounded-2xl p-3 mx-3 text-white border border-amber-300/30 shadow-2xl">
+  <div class="flex justify-between items-center mb-0.5"><b class="text-amber-300">ادخار</b><span aria-hidden="true" class="w-8 h-5 rounded-md bg-gradient-to-br from-amber-200 to-amber-500"></span></div>
   <p class="text-xs text-slate-300">المتبقي الفعلي (الكلي) <button id="eyeBtn" class="ms-2 px-2 py-0.5 rounded-full border border-white/20"></button></p>
-  <p id="net" class="text-3xl font-black break-words"></p>
+  <p id="net" class="text-2xl font-black break-words"></p>
   <p id="carry" class="text-[11px] text-amber-200/80 mt-1"></p>
   <div class="grid grid-cols-2 gap-3 mt-2 pt-2 border-t border-white/20">
-   <div><p class="text-[11px] text-slate-300">↓ دخل الشهر</p><p id="inc" class="text-base font-black text-emerald-300"></p></div>
-   <div><p class="text-[11px] text-slate-300">↑ مصاريف الشهر</p><p id="exp" class="text-base font-black text-rose-300"></p></div>
+   <div><p class="text-[11px] text-slate-300">↓ دخل الشهر</p><p id="inc" class="text-sm font-black text-emerald-300"></p></div>
+   <div><p class="text-[11px] text-slate-300">↑ مصاريف الشهر</p><p id="exp" class="text-sm font-black text-rose-300"></p></div>
   </div>
   <div id="wallets" class="grid grid-cols-3 gap-2 mt-2 text-center"></div>
  </section>
@@ -168,7 +168,7 @@ function render(){
   if(tm<=m){if(t.type==='savings')total+=t.amount;if(t.type==='withdraw_savings')total-=t.amount}});
  const bal={cash:0,visa:0,voda:0};
  tx.forEach(t=>{if(t.date.slice(0,7)>m)return;const from=wk(t.wallet);if(t.type==='transfer'){bal[from]-=t.amount;bal[wk(t.to)]+=t.amount}else bal[from]+=t.type==='income'||t.type==='withdraw_savings'?t.amount:-t.amount;if(t.type==='savings'&&t.to)bal[wk(t.to)]+=t.amount;if(t.type==='withdraw_savings'&&t.src)bal[wk(t.src)]-=t.amount});
- $('wallets').innerHTML=Object.entries(W).map(([k,n])=>`<div class="rounded-2xl border ${WS[k][0]} px-1.5 py-1.5 min-w-0"><svg viewBox="0 0 24 24" class="w-5 h-5 mx-auto" fill="none" stroke="${WS[k][1]}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${WS[k][2]}"/></svg><p class="text-[10px] text-slate-200">${n.replace(/ \S+$/,'')}</p><b id="w-${k}" class="text-xs break-words"></b></div>`).join('');
+ $('wallets').innerHTML=Object.entries(W).map(([k,n])=>`<div class="rounded-2xl border ${WS[k][0]} px-1 py-1 min-w-0"><p class="text-[10px] leading-tight text-slate-200"><svg viewBox="0 0 24 24" class="inline w-3.5 h-3.5 me-1 align-middle" fill="none" stroke="${WS[k][1]}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${WS[k][2]}"/></svg>${n.replace(/ \S+$/,'')}</p><b id="w-${k}" class="text-xs break-words"></b></div>`).join('');
  for(const k in bal)count('w-'+k,bal[k]);
  rows.forEach(t=>{sum[t.type]+=t.amount;if(t.type==='expense')by[t.category]=(by[t.category]||0)+t.amount});
  const {income:i,expense:x,savings:s,withdraw_savings:w}=sum,ms=s-w;
