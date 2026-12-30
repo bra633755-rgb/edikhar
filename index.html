@@ -17,6 +17,7 @@ nav svg,header svg{@apply w-5 h-5 mx-auto fill-none stroke-current;stroke-width:
 nav svg{@apply mb-1.5 text-amber-600 dark:text-amber-300}
 h2,h3{letter-spacing:0}
 main h2,main h3{@apply !text-sm}
+[hidden]{display:none!important}
 .masked .bankcard :is(#net,#inc,#exp,#carry),.masked #wallets b,.masked #sav,.masked #msav{filter:blur(9px);user-select:none}
 #tabs button{@apply py-2 text-[11px] font-bold text-slate-500}
 #tabs button[aria-current]{@apply text-amber-600 dark:text-amber-300}
@@ -49,14 +50,14 @@ main h2,main h3{@apply !text-sm}
  </div>
 </header>
 <main class="max-w-4xl mx-auto px-4 pt-4 space-y-4">
- <section class="bankcard rounded-2xl p-4 mx-1 text-white border border-amber-300/30 shadow-2xl">
-  <div class="flex justify-between items-center mb-2"><b class="text-amber-300">ادخار</b><span aria-hidden="true" class="w-10 h-7 rounded-md bg-gradient-to-br from-amber-200 to-amber-500"></span></div>
+ <section class="bankcard rounded-2xl p-3 mx-3 text-white border border-amber-300/30 shadow-2xl">
+  <div class="flex justify-between items-center mb-0.5"><b class="text-amber-300">ادخار</b><span aria-hidden="true" class="w-8 h-5 rounded-md bg-gradient-to-br from-amber-200 to-amber-500"></span></div>
   <p class="text-xs text-slate-300">المتبقي الفعلي (الكلي) <button id="eyeBtn" class="ms-2 px-2 py-0.5 rounded-full border border-white/20"></button></p>
-  <p id="net" class="text-3xl font-black mt-1 break-words"></p>
+  <p id="net" class="text-2xl font-black break-words"></p>
   <p id="carry" class="text-[11px] text-amber-200/80 mt-1"></p>
   <div class="grid grid-cols-2 gap-3 mt-2 pt-2 border-t border-white/20">
-   <div><p class="text-[11px] text-slate-300">↓ دخل الشهر</p><p id="inc" class="text-lg font-black text-emerald-300"></p></div>
-   <div><p class="text-[11px] text-slate-300">↑ مصاريف الشهر</p><p id="exp" class="text-lg font-black text-rose-300"></p></div>
+   <div><p class="text-[11px] text-slate-300">↓ دخل الشهر</p><p id="inc" class="text-sm font-black text-emerald-300"></p></div>
+   <div><p class="text-[11px] text-slate-300">↑ مصاريف الشهر</p><p id="exp" class="text-sm font-black text-rose-300"></p></div>
   </div>
   <div id="wallets" class="grid grid-cols-3 gap-2 mt-2 text-center"></div>
  </section>
@@ -93,6 +94,7 @@ main h2,main h3{@apply !text-sm}
  <select id="type" class="field"><option value="expense">مصروف 💸</option><option value="income">قبض / دخل 💰</option><option value="savings">إيداع ادخار 🏦</option><option value="withdraw_savings">سحب من الادخار 🔄</option><option value="transfer">تحويل بين المحافظ 🔄</option></select>
  <label class="lbl block"><span id="wLabel">المحفظة</span><select id="wallet" class="field"></select></label>
  <label class="lbl block" id="toBox" hidden>إلى محفظة<select id="toWallet" class="field"></select></label>
+ <label class="lbl block" id="savBox" hidden><span id="savLabel"></span><select id="savWallet" class="field"></select></label>
  <input type="number" id="amount" required min="1" step="any" placeholder="المبلغ (ج.م)" class="field">
  <div id="catBox" class="space-y-3"><select id="category" class="field"></select><div class="flex gap-2"><input id="newCat" maxlength="30" placeholder="بند جديد" class="field"><button type="button" id="addCat" class="seg !px-3 shrink-0">+ ضيف بند</button></div><button type="button" id="delCat" class="text-xs font-bold text-rose-500 underline">حذف البند المختار</button></div><input type="date" id="date" required class="field">
  <input id="note" placeholder="ملاحظة (اختياري)" class="field"><button class="btn">حفظ في السجل</button>
@@ -111,6 +113,7 @@ const icons={'قهوة ومشروبات':'☕','طعام وشراب':'🍔','م�
 const cats={expense:['قهوة ومشروبات','طعام وشراب','مواصلات','فواتير','التزامات وأقساط','تسوق','البيت','صحة','خروجات','أخرى'],income:['الراتب','شغل إضافي','مبيعات','دخل آخر'],savings:['تحويش نقدي','شهادات','ذهب / استثمار','جمعية'],withdraw_savings:['سحب لطوارئ','سحب لشراء غرض','فك جمعية / شهادة'],transfer:['تحويل']};
 const W={cash:'نقدي كاش 💵',visa:'فيزا 💳',voda:'فودافون كاش 📱'},wk=k=>k in W?k:'cash';
 $('wallet').innerHTML=$('toWallet').innerHTML=Object.entries(W).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+$('savWallet').innerHTML='<option value="">برا المحافظ (دهب / شهادة / جمعية)</option>'+$('toWallet').innerHTML;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{toast('تعذر الحفظ على هذا الجهاز')}};
 let tx=load('edikhar_data',[]),budgets=load('edikhar_budgets',{}),pin=String(load('edikhar_pin','')),chart,trend,onAsk;
@@ -123,7 +126,7 @@ const hide=el=>el.classList.replace('flex','hidden');
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>hide(b.closest('.ov')));
 function ask(text,input,fn){$('askText').textContent=text;$('askInput').hidden=input===null;$('askInput').value=input??'';onAsk=fn;show('ask')}
 $('askForm').onsubmit=e=>{e.preventDefault();hide($('ask'));onAsk($('askInput').value)};
-const fillCats=()=>{const k=$('type').value,tr=k==='transfer';$('catBox').hidden=tr;$('toBox').hidden=!tr;$('wLabel').textContent=tr?'من محفظة':'المحفظة';$('category').innerHTML=cats[k].map(c=>`<option>${esc(c)}</option>`).join('')};
+const fillCats=()=>{const k=$('type').value,tr=k==='transfer';$('catBox').hidden=tr;$('toBox').hidden=!tr;const sv=k==='savings',wd=k==='withdraw_savings';$('savBox').hidden=!(sv||wd);$('savLabel').textContent=sv?'هتحط الادخار فين؟':'هتسحب من ادخار فين؟';$('wLabel').textContent=tr||sv?'من محفظة':wd?'إلى محفظة':'المحفظة';$('category').innerHTML=cats[k].map(c=>`<option>${esc(c)}</option>`).join('')};
 function mergeCats(extra){for(const k in cats)for(const c of extra?.[k]||[])if(!cats[k].includes(c))cats[k].push(c)}
 mergeCats(load('edikhar_cats',{}));
 function dropHidden(){const h=load('edikhar_hidden',{});for(const k in cats)cats[k]=cats[k].filter(c=>!h[k]?.includes(c))}
@@ -132,8 +135,8 @@ $('delCat').onclick=()=>{const k=$('type').value,c=$('category').value;if(cats[k
 $('addCat').onclick=()=>{const k=$('type').value,c=$('newCat').value.trim();if(!c)return toast('اكتب اسم البند');if(!cats[k].includes(c)){const h=load('edikhar_hidden',{});h[k]=(h[k]||[]).filter(x=>x!==c);store('edikhar_hidden',h);const extra=load('edikhar_cats',{});(extra[k]??=[]).push(c);store('edikhar_cats',extra);mergeCats(extra)}fillCats();$('category').value=c;$('newCat').value='';toast('تمت إضافة البند')};
 $('type').onchange=fillCats;
 let editId=null;
-const openEntry=()=>{editId=null;$('form').querySelector('h3').textContent='إضافة معاملة جديدة';$('amount').value=$('note').value='';$('wallet').value='cash';$('toWallet').value='visa';fillCats();$('date').value=today();show('entry')};
-function editTx(t){$('type').value=t.type;openEntry();editId=t.id;$('form').querySelector('h3').textContent='تعديل المعاملة';if(!cats[t.type].includes(t.category))$('category').add(new Option(t.category));$('category').value=t.category;$('amount').value=t.amount;$('date').value=t.date;$('note').value=t.note||'';$('wallet').value=wk(t.wallet);if(t.to)$('toWallet').value=wk(t.to)}
+const openEntry=()=>{editId=null;$('form').querySelector('h3').textContent='إضافة معاملة جديدة';$('amount').value=$('note').value='';$('wallet').value='cash';$('toWallet').value='visa';$('savWallet').value='';fillCats();$('date').value=today();show('entry')};
+function editTx(t){$('type').value=t.type;openEntry();editId=t.id;$('form').querySelector('h3').textContent='تعديل المعاملة';if(!cats[t.type].includes(t.category))$('category').add(new Option(t.category));$('category').value=t.category;$('amount').value=t.amount;$('date').value=t.date;$('note').value=t.note||'';$('wallet').value=wk(t.wallet);if(t.to)$('toWallet').value=wk(t.to);$('savWallet').value=(t.type==='savings'?t.to:t.src)||''}
 $('addBtn').onclick=openEntry;
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('type').value=b.dataset.q;openEntry()});
 const pinLabel=()=>$('pinBtn').textContent=pin?'إلغاء قفل PIN':'تفعيل قفل برمز سري (PIN)';
@@ -145,7 +148,7 @@ $('pinBtn').onclick=()=>{
 $('pinOk').onclick=()=>{if($('pinInput').value===pin)hide($('pinScreen'));else $('pinError').textContent='الرمز السري غير صحيح';$('pinInput').value=''};
 $('budgetBtn').onclick=()=>{const m=$('month').value;ask('الحد الأقصى لمصاريف هذا الشهر (بالجنيه):',budgets[m]||'',v=>{if(v===''||!(+v>=0))return;budgets[m]=+v;store('edikhar_budgets',budgets);render();toast('تم تحديث الميزانية')})};
 function save(){store('edikhar_data',tx);render()}
-$('form').onsubmit=e=>{e.preventDefault();if($('type').value==='transfer'&&$('wallet').value===$('toWallet').value)return toast('اختار محفظتين مختلفتين');const item={id:editId??Date.now(),type:$('type').value,amount:+$('amount').value,category:$('category').value,date:$('date').value,note:$('note').value.trim(),wallet:$('wallet').value};if(item.type==='transfer')item.to=$('toWallet').value;if(editId===null)tx.push(item);else tx=tx.map(t=>t.id===editId?item:t);$('month').value=$('date').value.slice(0,7);$('amount').value=$('note').value='';hide($('entry'));save();toast('تم الحفظ في السجل ✔')};
+$('form').onsubmit=e=>{e.preventDefault();if($('type').value==='transfer'&&$('wallet').value===$('toWallet').value)return toast('اختار محفظتين مختلفتين');const item={id:editId??Date.now(),type:$('type').value,amount:+$('amount').value,category:$('category').value,date:$('date').value,note:$('note').value.trim(),wallet:$('wallet').value};if(item.type==='transfer')item.to=$('toWallet').value;const sw=$('savWallet').value;if(sw&&item.type==='savings')item.to=sw;if(sw&&item.type==='withdraw_savings')item.src=sw;if(editId===null)tx.push(item);else tx=tx.map(t=>t.id===editId?item:t);$('month').value=$('date').value.slice(0,7);$('amount').value=$('note').value='';hide($('entry'));save();toast('تم الحفظ في السجل ✔')};
 $('list').onclick=e=>{const ed=e.target.dataset.edit;if(ed){const t=tx.find(t=>String(t.id)===ed);if(t)editTx(t);return}const id=e.target.dataset.del;if(id)ask('حذف هذه المعاملة؟',null,()=>{tx=tx.filter(t=>String(t.id)!==id);save();toast('تم حذف المعاملة')})};
 $('month').onchange=render;
 function theme(d){document.documentElement.classList.toggle('dark',d)}
@@ -156,15 +159,15 @@ function render(){
  let carry=0,total=0;
  const rows=tx.filter(t=>t.date.startsWith(m)).sort((a,b)=>b.date.localeCompare(a.date));
  tx.forEach(t=>{const tm=t.date.slice(0,7),plus=t.type==='income'||t.type==='withdraw_savings';
-  if(tm<m&&t.type!=='transfer')carry+=plus?t.amount:-t.amount;
+  if(tm<m&&t.type!=='transfer'&&!(t.type==='savings'&&t.to)&&!(t.type==='withdraw_savings'&&t.src))carry+=plus?t.amount:-t.amount;
   if(tm<=m){if(t.type==='savings')total+=t.amount;if(t.type==='withdraw_savings')total-=t.amount}});
  const bal={cash:0,visa:0,voda:0};
- tx.forEach(t=>{if(t.date.slice(0,7)>m)return;const from=wk(t.wallet);if(t.type==='transfer'){bal[from]-=t.amount;bal[wk(t.to)]+=t.amount}else bal[from]+=t.type==='income'||t.type==='withdraw_savings'?t.amount:-t.amount});
- $('wallets').innerHTML=Object.entries(W).map(([k,n])=>`<div class="rounded-2xl border border-amber-300/30 bg-black/30 p-2 min-w-0"><p class="text-[10px] text-slate-300">${n}</p><b class="text-xs break-words">${money(bal[k])}</b></div>`).join('');
+ tx.forEach(t=>{if(t.date.slice(0,7)>m)return;const from=wk(t.wallet);if(t.type==='transfer'){bal[from]-=t.amount;bal[wk(t.to)]+=t.amount}else bal[from]+=t.type==='income'||t.type==='withdraw_savings'?t.amount:-t.amount;if(t.type==='savings'&&t.to)bal[wk(t.to)]+=t.amount;if(t.type==='withdraw_savings'&&t.src)bal[wk(t.src)]-=t.amount});
+ $('wallets').innerHTML=Object.entries(W).map(([k,n])=>`<div class="rounded-2xl border border-amber-300/30 bg-black/30 px-1 py-1 min-w-0"><p class="text-[10px] text-slate-300">${n}</p><b class="text-xs break-words">${money(bal[k])}</b></div>`).join('');
  rows.forEach(t=>{sum[t.type]+=t.amount;if(t.type==='expense')by[t.category]=(by[t.category]||0)+t.amount});
  const {income:i,expense:x,savings:s,withdraw_savings:w}=sum,ms=s-w;
  $('inc').textContent=money(i);$('exp').textContent=money(x);$('sav').textContent=money(total);
- $('net').textContent=money(carry+i+w-x-s);$('carry').textContent='رصيد مرحّل: '+money(carry);$('msav').textContent='صافي الشهر: '+money(ms);
+ $('net').textContent=money(bal.cash+bal.visa+bal.voda);$('carry').textContent='رصيد مرحّل: '+money(carry);$('msav').textContent='صافي الشهر: '+money(ms);
  const b=budgets[m]||0,p=b?Math.round(x/b*100):0;
  $('bar').style.width=Math.min(p,100)+'%';$('bar').className='h-full '+(p>=90?'bg-rose-500':p>=70?'bg-amber-500':'bg-emerald-500');
  $('bStatus').textContent=b?`صرفت ${x} من ${money(b)}`:'لم يتم تحديد سقف للمصاريف';$('bPct').textContent=p+'%';
@@ -175,7 +178,7 @@ function render(){
  const saved=tx.reduce((a,t)=>a+(t.type==='savings'?t.amount:t.type==='withdraw_savings'?-t.amount:0),0),goal=load('edikhar_goal',null);
  const gp=goal?Math.max(0,Math.min(100,Math.round(saved/goal.amount*100))):0;
  $('goalBar').style.width=gp+'%';$('goalText').textContent=goal?`${goal.name}: ${money(saved)} من ${money(goal.amount)} (${gp}%)`:'اكتب هدفك، والتقدم بيتحسب من إجمالي ادخارك';
- $('list').innerHTML=shown.map(t=>`<div class="py-3 flex justify-between gap-2"><div class="min-w-0 break-words"><p class="text-xs font-extrabold">${t.type==='transfer'?`تحويل من ${W[wk(t.wallet)]} إلى ${W[wk(t.to)]}`:`${esc(t.category)} - ${W[wk(t.wallet)]}`} ${t.note?'- '+esc(t.note):''}</p><p class="lbl">${esc(t.date)}</p></div><div class="flex gap-2 items-center text-xs shrink-0"><b class="${color[t.type]}">${t.type==='transfer'?'⇄ ':t.type==='income'||t.type==='withdraw_savings'?'+':'-'}${money(t.amount)}</b><button data-edit="${esc(t.id)}" aria-label="تعديل" class="text-base px-1">✎</button><button data-del="${esc(t.id)}" aria-label="حذف">✕</button></div></div>`).join('')||'<p class="p-8 text-center lbl">لا توجد معاملات</p>';
+ $('list').innerHTML=shown.map(t=>`<div class="py-3 flex justify-between gap-2"><div class="min-w-0 break-words"><p class="text-xs font-extrabold">${t.type==='transfer'?`تحويل من ${W[wk(t.wallet)]} إلى ${W[wk(t.to)]}`:`${esc(t.category)} - ${t.type==='savings'&&t.to?`من ${W[wk(t.wallet)]} إلى ${W[wk(t.to)]}`:t.src?`من ${W[wk(t.src)]} إلى ${W[wk(t.wallet)]}`:W[wk(t.wallet)]}`} ${t.note?'- '+esc(t.note):''}</p><p class="lbl">${esc(t.date)}</p></div><div class="flex gap-2 items-center text-xs shrink-0"><b class="${color[t.type]}">${t.type==='transfer'?'⇄ ':t.type==='income'||t.type==='withdraw_savings'?'+':'-'}${money(t.amount)}</b><button data-edit="${esc(t.id)}" aria-label="تعديل" class="text-base px-1">✎</button><button data-del="${esc(t.id)}" aria-label="حذف">✕</button></div></div>`).join('')||'<p class="p-8 text-center lbl">لا توجد معاملات</p>';
  const prevKey=new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7)-2,1)).toISOString().slice(0,7);
  const prevX=tx.filter(t=>t.type==='expense'&&t.date.startsWith(prevKey)).reduce((a,t)=>a+t.amount,0);
  const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0],nowM=today().slice(0,7),lines=[];
@@ -199,7 +202,7 @@ async function download(filename,data,mime){
 }
 $('csvBtn').onclick=()=>{const m=$('month').value,rows=tx.filter(t=>t.date.startsWith(m));if(!rows.length)return toast('لا توجد بيانات للتصدير');
  const q=v=>{let s=String(v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
- download(`edikhar_${m}.csv`,'\uFEFFالتاريخ,النوع,البند,المبلغ,ملاحظة,المحفظة,إلى محفظة\n'+rows.map(t=>[t.date,t.type,t.category,t.amount,t.note,W[wk(t.wallet)],t.to?W[wk(t.to)]:''].map(q).join()).join('\n'),'text/csv')};
+ download(`edikhar_${m}.csv`,'\uFEFFالتاريخ,النوع,البند,المبلغ,ملاحظة,المحفظة,المحفظة التانية\n'+rows.map(t=>[t.date,t.type,t.category,t.amount,t.note,W[wk(t.wallet)],t.to?W[wk(t.to)]:t.src?W[wk(t.src)]:''].map(q).join()).join('\n'),'text/csv')};
 $('backupBtn').onclick=()=>download(`edikhar_backup_${today()}.json`,JSON.stringify({transactions:tx,monthlyBudgets:budgets,goal:load('edikhar_goal',null),categories:load('edikhar_cats',{}),hidden:load('edikhar_hidden',{})}),'application/json');
 $('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;
  try{const d=JSON.parse(await f.text());
