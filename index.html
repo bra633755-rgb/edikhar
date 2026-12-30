@@ -36,6 +36,8 @@ main h2,main h3{@apply !text-sm}
 <meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body class="bg-slate-50 text-slate-800 dark:bg-darkBg dark:text-slate-100 pb-28">
+<style>#splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:#0f1729;color:#fcd34d;font:900 28px Cairo,sans-serif;pointer-events:none;animation:bye .4s 1.2s forwards}#splash svg{width:96px;height:96px;animation:pop .7s cubic-bezier(.3,1.6,.5,1) both}@keyframes pop{from{transform:scale(.4);opacity:0}}@keyframes bye{to{opacity:0;visibility:hidden}}</style>
+<div id="splash" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="14" y="14" width="62" height="30" rx="9" fill="#b98a24"/><rect x="8" y="26" width="80" height="60" rx="13" fill="#fcd34d"/><rect x="56" y="45" width="36" height="22" rx="11" fill="#0f1729" stroke="#fcd34d" stroke-width="3"/><circle cx="68" cy="56" r="4" fill="#fcd34d"/></svg>ادخار</div>
 <div id="pinScreen" class="fixed inset-0 z-50 bg-slate-950 text-white hidden flex-col items-center justify-center gap-3">
  <div class="text-3xl">🔒</div><h2 class="font-extrabold">أدخل الرمز السري للدخول</h2>
  <p id="pinError" class="text-xs text-rose-400 h-4"></p>
@@ -112,6 +114,7 @@ const $=id=>document.getElementById(id);
 const icons={'قهوة ومشروبات':'☕','طعام وشراب':'🍔','مواصلات':'🚌','فواتير':'🧾','التزامات وأقساط':'📅','تسوق':'🛍️','صحة':'💊','خروجات':'🎉','الراتب':'💼','شغل إضافي':'🛠️','مبيعات':'🏷️','تحويش نقدي':'🐷','شهادات':'📜','ذهب / استثمار':'🪙','جمعية':'🤝'};
 const cats={expense:['قهوة ومشروبات','طعام وشراب','مواصلات','فواتير','التزامات وأقساط','تسوق','البيت','صحة','خروجات','أخرى'],income:['الراتب','شغل إضافي','مبيعات','دخل آخر'],savings:['تحويش نقدي','شهادات','ذهب / استثمار','جمعية'],withdraw_savings:['سحب لطوارئ','سحب لشراء غرض','فك جمعية / شهادة'],transfer:['تحويل']};
 const W={cash:'نقدي كاش 💵',visa:'فيزا 💳',voda:'فودافون كاش 📱'},wk=k=>k in W?k:'cash';
+const WS={cash:['border-emerald-400/60 bg-emerald-500/20','#6ee7b7','M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M6 12h0M18 12h0'],visa:['border-sky-400/60 bg-sky-500/20','#7dd3fc','M3 6h18v12H3zM3 10h18M6 15h4'],voda:['border-rose-400/60 bg-rose-500/20','#fda4af','M7 3h10v18H7zM11 18h2']};
 $('wallet').innerHTML=$('toWallet').innerHTML=Object.entries(W).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
 $('savWallet').innerHTML='<option value="">برا المحافظ (دهب / شهادة / جمعية)</option>'+$('toWallet').innerHTML;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
@@ -154,6 +157,8 @@ $('month').onchange=render;
 function theme(d){document.documentElement.classList.toggle('dark',d)}
 theme(load('edikhar_theme','dark')==='dark');
 $('themeBtn').onclick=()=>{const d=!document.documentElement.classList.contains('dark');theme(d);store('edikhar_theme',d?'dark':'light');render()};
+const last={};
+function count(id,val){const el=$(id),from=last[id]??val,t0=performance.now();last[id]=val;cancelAnimationFrame(el._r);if(from===val){el.textContent=money(val);return}const step=now=>{const p=Math.max(0,Math.min((now-t0)/700,1));el.textContent=money(p<1?Math.round(from+(val-from)*p):val);if(p<1)el._r=requestAnimationFrame(step)};el._r=requestAnimationFrame(step)}
 function render(){
  const m=$('month').value,sum={income:0,expense:0,savings:0,withdraw_savings:0},by={};
  let carry=0,total=0;
@@ -163,11 +168,12 @@ function render(){
   if(tm<=m){if(t.type==='savings')total+=t.amount;if(t.type==='withdraw_savings')total-=t.amount}});
  const bal={cash:0,visa:0,voda:0};
  tx.forEach(t=>{if(t.date.slice(0,7)>m)return;const from=wk(t.wallet);if(t.type==='transfer'){bal[from]-=t.amount;bal[wk(t.to)]+=t.amount}else bal[from]+=t.type==='income'||t.type==='withdraw_savings'?t.amount:-t.amount;if(t.type==='savings'&&t.to)bal[wk(t.to)]+=t.amount;if(t.type==='withdraw_savings'&&t.src)bal[wk(t.src)]-=t.amount});
- $('wallets').innerHTML=Object.entries(W).map(([k,n])=>`<div class="rounded-2xl border border-amber-300/30 bg-black/30 px-1.5 py-1.5 min-w-0"><p class="text-[10px] text-slate-300">${n}</p><b class="text-xs break-words">${money(bal[k])}</b></div>`).join('');
+ $('wallets').innerHTML=Object.entries(W).map(([k,n])=>`<div class="rounded-2xl border ${WS[k][0]} px-1.5 py-1.5 min-w-0"><svg viewBox="0 0 24 24" class="w-5 h-5 mx-auto" fill="none" stroke="${WS[k][1]}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${WS[k][2]}"/></svg><p class="text-[10px] text-slate-200">${n.replace(/ \S+$/,'')}</p><b id="w-${k}" class="text-xs break-words"></b></div>`).join('');
+ for(const k in bal)count('w-'+k,bal[k]);
  rows.forEach(t=>{sum[t.type]+=t.amount;if(t.type==='expense')by[t.category]=(by[t.category]||0)+t.amount});
  const {income:i,expense:x,savings:s,withdraw_savings:w}=sum,ms=s-w;
- $('inc').textContent=money(i);$('exp').textContent=money(x);$('sav').textContent=money(total);
- $('net').textContent=money(bal.cash+bal.visa+bal.voda);$('carry').textContent='رصيد مرحّل: '+money(carry);$('msav').textContent='صافي الشهر: '+money(ms);
+ count('inc',i);count('exp',x);count('sav',total);
+ count('net',bal.cash+bal.visa+bal.voda);$('carry').textContent='رصيد مرحّل: '+money(carry);$('msav').textContent='صافي الشهر: '+money(ms);
  const b=budgets[m]||0,p=b?Math.round(x/b*100):0;
  $('bar').style.width=Math.min(p,100)+'%';$('bar').className='h-full '+(p>=90?'bg-rose-500':p>=70?'bg-amber-500':'bg-emerald-500');
  $('bStatus').textContent=b?`صرفت ${x} من ${money(b)}`:'لم يتم تحديد سقف للمصاريف';$('bPct').textContent=p+'%';
