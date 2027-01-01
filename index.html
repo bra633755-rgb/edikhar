@@ -18,6 +18,13 @@ nav svg{@apply mb-1.5 text-amber-600 dark:text-amber-300}
 h2,h3{letter-spacing:0}
 main h2,main h3{@apply !text-sm}
 [hidden]{display:none!important}
+.bankcard .border-t>div{display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:baseline;column-gap:6px}
+.bankcard .border-t{margin-top:8px;padding-top:8px}
+#wallets{margin-top:12px}
+.shine{overflow:hidden;background-image:linear-gradient(145deg,#6ee7b7,#10b981 45%,#047857);box-shadow:0 0 18px rgba(52,211,153,.75),inset 0 2px 3px rgba(255,255,255,.6)}
+.shine::after{content:'';position:absolute;top:-20%;bottom:-20%;width:35%;left:-60%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:shine 2.8s ease-in-out infinite}
+@keyframes shine{55%,100%{left:140%}}
+@media(prefers-reduced-motion:reduce){.shine::after{animation:none}}
 .masked .bankcard :is(#net,#inc,#exp,#carry),.masked #wallets b,.masked #sav,.masked #msav{filter:blur(9px);user-select:none}
 #tabs button{@apply py-2 text-[11px] font-bold text-slate-500}
 #tabs button[aria-current]{@apply text-amber-600 dark:text-amber-300}
@@ -78,11 +85,14 @@ main h2,main h3{@apply !text-sm}
  </section>
  <section class="card flex justify-between items-center"><div><h2 class="text-xs font-extrabold">تقييم الادخار لهذا الشهر</h2><p id="insight" class="lbl"></p></div><span id="rate" class="text-2xl font-black text-emerald-500"></span></section>
  <section class="card"><h3 class="text-xs font-extrabold mb-2">توزيع مصاريف الشهر</h3><div class="h-48"><canvas id="chart"></canvas></div></section>
- <section class="card"><div class="flex justify-between items-center"><h3 class="text-xs font-extrabold">كشف حساب الشهر</h3><button id="csvBtn" class="seg !px-3">تصدير Excel 📥</button></div><input id="search" type="search" placeholder="ابحث في كل الشهور: قهوة، ملاحظة..." class="field my-3"><div id="list" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-80 overflow-y-auto"></div></section>
+ <section class="card"><div class="flex justify-between items-center"><h3 class="text-xs font-extrabold">المعاملات</h3><button id="csvBtn" class="seg !px-3">تصدير Excel 📥</button></div><div id="periods" class="grid grid-cols-4 gap-1 mt-3 text-sm font-bold"><button data-p="day">يوم</button><button data-p="week">أسبوع</button><button data-p="month">شهر</button><button data-p="year">سنة</button></div>
+<div class="flex justify-between items-center border border-slate-200 dark:border-white/20 rounded-full mt-3 px-2"><button id="prevP" aria-label="السابق" class="text-2xl px-3 text-teal-400">›</button><b id="pLabel" class="text-sm"></b><button id="nextP" aria-label="التالي" class="text-2xl px-3 text-teal-400">‹</button></div>
+<div id="pSum" class="grid grid-cols-3 gap-2 mt-3"></div>
+<input id="search" type="search" placeholder="ابحث في كل الشهور: قهوة، ملاحظة..." class="field my-3"><div id="list" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-80 overflow-y-auto"></div></section>
 <section class="card"><h3 class="text-xs font-extrabold mb-2">ملخص الشهر</h3><ul id="smart" class="space-y-2 text-sm list-disc pr-4"></ul></section>
 <section class="card space-y-2"><h3 class="text-xs font-extrabold">هدف الادخار</h3><p id="goalText" class="text-sm"></p><div class="bg-slate-100 dark:bg-slate-800 rounded-full h-2.5 overflow-hidden"><div id="goalBar" class="h-full bg-amber-400"></div></div><div class="grid grid-cols-2 gap-2"><input id="goalName" placeholder="اسم الهدف" class="field"><input id="goalAmount" type="number" min="1" placeholder="المبلغ" class="field"></div><button id="goalBtn" class="seg w-full">حفظ الهدف</button><button id="goalDel" class="w-full text-xs font-bold text-rose-500 underline">حذف الهدف</button></section>
 </main>
-<button id="addBtn" aria-label="إضافة معاملة" class="fixed left-1/2 -translate-x-1/2 w-14 h-14 bg-emerald-500 text-white rounded-full ring-4 ring-slate-50 dark:ring-darkBg shadow-xl text-3xl z-40" style="bottom:calc(1.25rem + env(safe-area-inset-bottom,0px))">+</button>
+<button id="addBtn" aria-label="إضافة معاملة" class="fixed left-1/2 -translate-x-1/2 w-14 h-14 bg-emerald-500 text-white rounded-full ring-4 ring-slate-50 dark:ring-darkBg shadow-xl text-3xl z-40 shine" style="bottom:calc(1.25rem + env(safe-area-inset-bottom,0px))">+</button>
 <nav id="tabs" class="fixed bottom-0 inset-x-0 z-30 grid grid-cols-5 bg-white dark:bg-darkCard border-t border-slate-200 dark:border-white/10" style="padding-bottom:env(safe-area-inset-bottom,0px)">
  <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7M6 10v10h12V10"/></svg>الرئيسية</button>
  <button data-tab="list"><svg viewBox="0 0 24 24"><path d="M8 7h12M8 12h12M8 17h12M4 7h0M4 12h0M4 17h0"/></svg>المعاملات</button>
@@ -151,14 +161,36 @@ $('pinBtn').onclick=()=>{
 $('pinOk').onclick=()=>{if($('pinInput').value===pin)hide($('pinScreen'));else $('pinError').textContent='الرمز السري غير صحيح';$('pinInput').value=''};
 $('budgetBtn').onclick=()=>{const m=$('month').value;ask('الحد الأقصى لمصاريف هذا الشهر (بالجنيه):',budgets[m]||'',v=>{if(v===''||!(+v>=0))return;budgets[m]=+v;store('edikhar_budgets',budgets);render();toast('تم تحديث الميزانية')})};
 function save(){store('edikhar_data',tx);render()}
-$('form').onsubmit=e=>{e.preventDefault();if($('type').value==='transfer'&&$('wallet').value===$('toWallet').value)return toast('اختار محفظتين مختلفتين');const item={id:editId??Date.now(),type:$('type').value,amount:+$('amount').value,category:$('category').value,date:$('date').value,note:$('note').value.trim(),wallet:$('wallet').value};if(item.type==='transfer')item.to=$('toWallet').value;const sw=$('savWallet').value;if(sw&&item.type==='savings')item.to=sw;if(sw&&item.type==='withdraw_savings')item.src=sw;if(editId===null)tx.push(item);else tx=tx.map(t=>t.id===editId?item:t);$('month').value=$('date').value.slice(0,7);$('amount').value=$('note').value='';hide($('entry'));save();toast('تم الحفظ في السجل ✔')};
+$('form').onsubmit=e=>{e.preventDefault();if($('type').value==='transfer'&&$('wallet').value===$('toWallet').value)return toast('اختار محفظتين مختلفتين');const item={id:editId??Date.now(),type:$('type').value,amount:+$('amount').value,category:$('category').value,date:$('date').value,note:$('note').value.trim(),wallet:$('wallet').value};const old=tx.find(t=>t.id===editId);item.time=old?old.time||'':item.date===today()?new Date().toTimeString().slice(0,5):'';anchor=item.date;if(item.type==='transfer')item.to=$('toWallet').value;const sw=$('savWallet').value;if(sw&&item.type==='savings')item.to=sw;if(sw&&item.type==='withdraw_savings')item.src=sw;if(editId===null)tx.push(item);else tx=tx.map(t=>t.id===editId?item:t);$('month').value=$('date').value.slice(0,7);$('amount').value=$('note').value='';hide($('entry'));save();toast('تم الحفظ في السجل ✔')};
 $('list').onclick=e=>{const ed=e.target.dataset.edit;if(ed){const t=tx.find(t=>String(t.id)===ed);if(t)editTx(t);return}const id=e.target.dataset.del;if(id)ask('حذف هذه المعاملة؟',null,()=>{tx=tx.filter(t=>String(t.id)!==id);save();toast('تم حذف المعاملة')})};
-$('month').onchange=render;
+$('month').onchange=()=>{const m=$('month').value;if(!m)return;period='month';anchor=today().startsWith(m)?today():m+'-01';render()};
 function theme(d){document.documentElement.classList.toggle('dark',d)}
 theme(load('edikhar_theme','dark')==='dark');
 $('themeBtn').onclick=()=>{const d=!document.documentElement.classList.contains('dark');theme(d);store('edikhar_theme',d?'dark':'light');render()};
 const last={};
 function count(id,val){const el=$(id),from=last[id]??val,t0=performance.now();last[id]=val;cancelAnimationFrame(el._r);if(from===val){el.textContent=money(val);return}const step=now=>{const p=Math.max(0,Math.min((now-t0)/700,1));el.textContent=money(p<1?Math.round(from+(val-from)*p):val);if(p<1)el._r=requestAnimationFrame(step)};el._r=requestAnimationFrame(step)}
+let period='month',only='',anchor=today();
+const iso=d=>d.toISOString().slice(0,10),utc=s=>new Date(s+'T00:00:00Z');
+const fmt=(s,o)=>utc(s).toLocaleDateString('ar-EG-u-nu-latn',{...o,timeZone:'UTC'});
+function range(){if(period==='day')return[anchor,anchor];if(period==='week'){const d=utc(anchor);d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+1)%7);const a=iso(d);d.setUTCDate(d.getUTCDate()+6);return[a,iso(d)]}const k=anchor.slice(0,period==='month'?7:4);return period==='month'?[k+'-01',k+'-31']:[k+'-01-01',k+'-12-31']}
+function step(n){const d=utc(anchor);if(period==='day')d.setUTCDate(d.getUTCDate()+n);else if(period==='week')d.setUTCDate(d.getUTCDate()+7*n);else if(period==='month')d.setUTCMonth(d.getUTCMonth()+n,1);else d.setUTCFullYear(d.getUTCFullYear()+n,0,1);anchor=iso(d);renderLog()}
+const IC={'قهوة ومشروبات':['M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1a3 3 0 0 1 0 6h-1M8 3v2M12 3v2','#f59e0b'],'طعام وشراب':['M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 2-4 7-3 11h3','#fb923c'],'مواصلات':['M5 5h14v12H5zM5 11h14M8 17v3M16 17v3M8 14h0M16 14h0','#fbbf24'],'فواتير':['M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6','#a78bfa'],'التزامات وأقساط':['M4 6h16v14H4zM4 10h16M8 3v5M16 3v5','#f472b6'],'تسوق':['M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2','#22d3ee'],'البيت':['M4 11 12 4l8 7M6 10v10h12V10M10 20v-5h4v5','#38bdf8'],'صحة':['M12 20s-8-5-8-11a4 4 0 0 1 8-2 4 4 0 0 1 8 2c0 6-8 11-8 11z','#fb7185'],'خروجات':['M4 7h16v4a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v11','#c084fc']};
+const TI={income:['M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5','#34d399'],expense:['M4 8h16v11H4zM4 8l11-4 2 4M15 13h2','#94a3b8'],savings:['M3 10 12 4l9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18','#60a5fa'],withdraw_savings:['M12 4v11M7 10l5 5 5-5M5 20h14','#fbbf24'],transfer:['M4 8h14l-4-4M20 16H6l4 4','#cbd5e1']};
+const clock=v=>{if(!v)return'';const[h,m]=v.split(':').map(Number);return`${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'صباحاً':'مساءً'}`};
+function card(t){const[path,c]=(t.type==='expense'&&IC[t.category])||TI[t.type]||TI.expense,tr=t.type==='transfer',up=t.type==='income'||t.type==='withdraw_savings';
+ const title=tr?'تحويل بين المحافظ':t.note||t.category;
+ const where=tr||(t.type==='savings'&&t.to)?`من ${W[wk(t.wallet)]} إلى ${W[wk(t.to)]}`:t.src?`من ${W[wk(t.src)]} إلى ${W[wk(t.wallet)]}`:W[wk(t.wallet)];
+ const sub=(t.note&&!tr?t.category+' · ':'')+where;
+ return `<div class="flex items-center gap-3 p-3 mt-2 rounded-2xl bg-slate-100 dark:bg-white/5"><span class="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center" style="background:${c}26"><svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></span><div class="flex-1 min-w-0 break-words"><p class="text-sm font-extrabold">${esc(title)}</p><p class="lbl">${esc(sub)}</p></div><div class="shrink-0 text-left"><p class="text-sm font-black">${money(t.amount)} <span class="${tr?'text-slate-400':up?'text-emerald-400':'text-orange-500'}">${tr?'⇄':up?'▲':'▼'}</span></p><p class="lbl">${clock(t.time)}</p><button data-edit="${esc(t.id)}" aria-label="تعديل" class="px-2">✎</button><button data-del="${esc(t.id)}" aria-label="حذف" class="px-2">✕</button></div></div>`}
+function renderLog(){
+ const[a,b]=range(),term=$('search').value.trim(),inR=tx.filter(t=>t.date>=a&&t.date<=b);
+ const shown=(term?tx.filter(t=>(t.category+' '+(t.note||'')+' '+W[wk(t.wallet)]+(t.to?' '+W[wk(t.to)]:'')).includes(term)):[...inR]).filter(t=>!only||t.type===only).sort((x,y)=>y.date.localeCompare(x.date)||(y.time||'').localeCompare(x.time||''));
+ document.querySelectorAll('[data-p]').forEach(e=>e.className='py-2 rounded-full '+(e.dataset.p===period?'bg-teal-600/50':'text-slate-400'));
+ $('pLabel').textContent=period==='day'?fmt(a,{day:'numeric',month:'long',year:'numeric'}):period==='week'?`${fmt(a,{day:'numeric',month:'short'})} - ${fmt(b,{day:'numeric',month:'short'})}`:period==='month'?fmt(a,{month:'long',year:'numeric'}):a.slice(0,4);
+ const total=k=>inR.filter(t=>t.type===k).reduce((s,t)=>s+t.amount,0);
+ $('pSum').innerHTML=`<button data-f="" aria-pressed="${!only}" class="col-span-3 py-2 rounded-full text-sm font-black ${only?'bg-slate-500/20':'bg-teal-600 text-white'}">كل المعاملات</button>`+[['الدخل','income','bg-emerald-500/20 text-emerald-500'],['المصروفات','expense','bg-rose-500/20 text-orange-500'],['التحويلات','transfer','bg-slate-500/20']].map(([n,k,c])=>`<button data-f="${k}" aria-pressed="${only===k}" class="rounded-2xl p-2 min-w-0 text-right border-2 ${only===k?'border-current':'border-transparent'} ${only&&only!==k?'opacity-50':''} ${c}"><p class="text-[11px] font-bold">${n}</p><b class="text-sm break-words">${money(total(k))}</b></button>`).join('');
+ const yd=utc(today());yd.setUTCDate(yd.getUTCDate()-1);let day='';
+ $('list').innerHTML=shown.map(t=>{let head='';if(t.date!==day){day=t.date;head=`<h4 class="text-sm font-black mt-4">${day===today()?'اليوم':day===iso(yd)?'أمس':fmt(day,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h4>`}return head+card(t)}).join('')||'<p class="p-8 text-center lbl">لا توجد معاملات في الفترة دي</p>'}
 function render(){
  const m=$('month').value,sum={income:0,expense:0,savings:0,withdraw_savings:0},by={};
  let carry=0,total=0;
@@ -184,7 +216,7 @@ function render(){
  const saved=tx.reduce((a,t)=>a+(t.type==='savings'?t.amount:t.type==='withdraw_savings'?-t.amount:0),0),goal=load('edikhar_goal',null);
  const gp=goal?Math.max(0,Math.min(100,Math.round(saved/goal.amount*100))):0;
  $('goalBar').style.width=gp+'%';$('goalText').textContent=goal?`${goal.name}: ${money(saved)} من ${money(goal.amount)} (${gp}%)`:'اكتب هدفك، والتقدم بيتحسب من إجمالي ادخارك';
- $('list').innerHTML=shown.map(t=>`<div class="py-3 flex justify-between gap-2"><div class="min-w-0 break-words"><p class="text-xs font-extrabold">${t.type==='transfer'?`تحويل من ${W[wk(t.wallet)]} إلى ${W[wk(t.to)]}`:`${esc(t.category)} - ${t.type==='savings'&&t.to?`من ${W[wk(t.wallet)]} إلى ${W[wk(t.to)]}`:t.src?`من ${W[wk(t.src)]} إلى ${W[wk(t.wallet)]}`:W[wk(t.wallet)]}`} ${t.note?'- '+esc(t.note):''}</p><p class="lbl">${esc(t.date)}</p></div><div class="flex gap-2 items-center text-xs shrink-0"><b class="${color[t.type]}">${t.type==='transfer'?'⇄ ':t.type==='income'||t.type==='withdraw_savings'?'+':'-'}${money(t.amount)}</b><button data-edit="${esc(t.id)}" aria-label="تعديل" class="text-base px-1">✎</button><button data-del="${esc(t.id)}" aria-label="حذف">✕</button></div></div>`).join('')||'<p class="p-8 text-center lbl">لا توجد معاملات</p>';
+ renderLog();
  const prevKey=new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7)-2,1)).toISOString().slice(0,7);
  const prevX=tx.filter(t=>t.type==='expense'&&t.date.startsWith(prevKey)).reduce((a,t)=>a+t.amount,0);
  const top=Object.entries(by).sort((a,b)=>b[1]-a[1])[0],nowM=today().slice(0,7),lines=[];
@@ -217,7 +249,7 @@ $('restore').onchange=async e=>{const f=e.target.files[0];if(!f)return;
  }catch{toast('ملف غير صالح')}e.target.value=''};
 document.querySelectorAll('form .btn').forEach(b=>{b.type='button';b.onclick=()=>{const f=b.closest('form');if(f.reportValidity())f.onsubmit(new Event('submit'))}});
 const panels=[...document.querySelector('main').children],groups={home:[0,1,2,4,8,9],list:[7],reports:[3,5,6]};
-function go(tab){panels.forEach((p,i)=>p.style.display=groups[tab].includes(i)?'':'none');document.querySelectorAll('[data-tab]').forEach(b=>b.toggleAttribute('aria-current',b.dataset.tab===tab));$('list').style.maxHeight='none';scrollTo(0,0);render()}
+function go(tab){only='';panels.forEach((p,i)=>p.style.display=groups[tab].includes(i)?'':'none');document.querySelectorAll('[data-tab]').forEach(b=>b.toggleAttribute('aria-current',b.dataset.tab===tab));$('list').style.maxHeight='none';scrollTo(0,0);render()}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.tab==='settings'){pinLabel();show('settings')}else go(b.dataset.tab)});
 function mask(on){document.body.classList.toggle('masked',on);$('eyeBtn').textContent=on?'إظهار':'إخفاء'}
 mask(load('edikhar_hide',false)===true);
@@ -225,7 +257,10 @@ $('eyeBtn').onclick=()=>{const on=!document.body.classList.contains('masked');ma
 $('month').value=today().slice(0,7);
 if(pin)show('pinScreen');
 $('goalDel').onclick=()=>{if(!load('edikhar_goal',null))return toast('مفيش هدف محفوظ');ask('حذف هدف الادخار؟',null,()=>{store('edikhar_goal',null);render();toast('تم حذف الهدف')})};
-$('search').oninput=render;
+$('pSum').onclick=e=>{const f=e.target.closest('[data-f]');if(f){only=only===f.dataset.f?'':f.dataset.f;renderLog()}};
+$('search').oninput=renderLog;
+document.querySelectorAll('[data-p]').forEach(e=>e.onclick=()=>{period=e.dataset.p;renderLog()});
+$('prevP').onclick=()=>step(-1);$('nextP').onclick=()=>step(1);
 $('goalBtn').onclick=()=>{const name=$('goalName').value.trim(),amount=+$('goalAmount').value;if(!name||!(amount>0))return toast('اكتب اسم الهدف ومبلغه');store('edikhar_goal',{name,amount});$('goalName').value=$('goalAmount').value='';render();toast('تم حفظ الهدف')};
 render();
 go('home');
